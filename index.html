@@ -2897,7 +2897,7 @@ function loadActiveRoutine(day){
     if(!Array.isArray(saved)||saved.length!==6)return base;
     // Una rutina guardada solo se conserva si cada sustitución sigue correspondiendo
     // al ejercicio original de ESA posición: mismo músculo principal, fuerza y mecánica.
-    return saved.map((item,index)=>{
+    const restored=saved.map((item,index)=>{
       if(!item || item.id===base[index].id)return base[index];
       if(isIsabelaAccount()){
         const allowed=getIsabelaAlternatives(base[index].id).some(alt=>(alt.id===item.id || (alt.fromCatalog&&alt.repdb===item.repdb)) && item.originalId===base[index].id);
@@ -2914,6 +2914,18 @@ function loadActiveRoutine(day){
       const valid=replacement.category==="strength" && sameMuscle && samePattern &&
         !forbiddenExercise(replacement);
       return valid?item:base[index];
+    });
+    // Limpia duplicados que pudieran haberse guardado con versiones anteriores.
+    // La primera posición conserva el ejercicio; las siguientes recuperan su ejercicio base.
+    const used=new Set();
+    return restored.map((item,index)=>{
+      const keys=exerciseIdentityKeys(item);
+      if(!keys.some(key=>used.has(key))){keys.forEach(key=>used.add(key));return item;}
+      const fallback=base[index];
+      const fallbackKeys=exerciseIdentityKeys(fallback);
+      if(fallbackKeys.some(key=>used.has(key)))return fallback;
+      fallbackKeys.forEach(key=>used.add(key));
+      return fallback;
     });
   }catch(e){}
   return base;
@@ -3459,6 +3471,28 @@ $("libraryExerciseGrid").addEventListener("click",event=>{
   saveExerciseRatings();renderLibraryGroup();
 });
 
+// Evita que un mismo ejercicio aparezca en dos posiciones de la rutina del día.
+// Se compara por ID de catálogo, ID interno y nombre normalizado para cubrir
+// ejercicios que tengan identificadores distintos pero representen el mismo movimiento.
+function exerciseIdentityKeys(exercise){
+  if(!exercise)return [];
+  const keys=[];
+  if(exercise.repdb)keys.push(`repdb:${String(exercise.repdb).trim().toLowerCase()}`);
+  if(exercise.id)keys.push(`id:${String(exercise.id).trim().toLowerCase()}`);
+  const name=String(exercise.name||exercise.name_es||exercise.name_en||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+  if(name)keys.push(`name:${name}`);
+  return keys;
+}
+function exerciseConflictsWithOtherSlot(candidate,index){
+  const keys=new Set(exerciseIdentityKeys(candidate));
+  if(!keys.size)return false;
+  return activeRoutine.some((exercise,otherIndex)=>otherIndex!==index&&exerciseIdentityKeys(exercise).some(key=>keys.has(key)));
+}
+function safeHistoryVersion(history,position,index){
+  const version=history?.items?.[position];
+  return version&&!exerciseConflictsWithOtherSlot(version,index)?version:null;
+}
+
 function catalogAlternatives(current,index){
   const source=repdbExercises.get(current.repdb);
   const target=getTargetMuscles(current);
@@ -3493,6 +3527,10 @@ function saveSwapHistory(){
   localStorage.setItem(swapHistoryKey(selectedDay),JSON.stringify(exerciseSwapHistory));
 }
 function applyExerciseVersion(index,version){
+  if(exerciseConflictsWithOtherSlot(version,index)){
+    showStatus($("saveStatus"),`«${version.name||"Este ejercicio"}» ya está utilizado en otra posición de esta rutina. Elige otro ejercicio para no duplicar el progreso.`,true);
+    return false;
+  }
   const previous=activeRoutine[index];
   activeRoutine[index]={...version};
   completedIds.delete(previous.id);
@@ -3502,6 +3540,7 @@ function applyExerciseVersion(index,version){
   saveSwapHistory();
   renderWorkout();
   showStatus($("saveStatus"),`Ejercicio actualizado: ${version.name}.`);
+  return true;
 }
 const ISABELA_SLOT_MUSCLES={
   isa_hip_thrust:["gluteus_maximus"],isa_rdl:["hamstrings","gluteus_maximus"],
@@ -3694,18 +3733,13 @@ function changeExercise(id){
   }
   if(isIsabelaAccount()){
     if(history.position<history.items.length-1){
-      history.position++;
-      applyExerciseVersion(index,history.items[history.position]);
-      return;
+      let nextPosition=history.position+1;
+      while(nextPosition<history.items.length&&exerciseConflictsWithOtherSlot(history.items[nextPosition],index))nextPosition++;
+      if(nextPosition<history.items.length){history.position=nextPosition;applyExerciseVersion(index,history.items[history.position]);return;}
     }
-    const options=getIsabelaAlternatives(slot);
+    const options=getIsabelaAlternatives(slot).filter(item=>!exerciseConflictsWithOtherSlot(item,index));
     const seen=new Set(history.items.slice(0,history.position+1).map(item=>item.repdb));
     let option=options.find(item=>!seen.has(item.repdb));
-    if(!option){
-      history.items=[{...current}];
-      history.position=0;
-      option=options[0];
-    }
     if(!option){showStatus($("saveStatus"),"No hay más ejercicios ilustrados disponibles para este grupo muscular en el catálogo cargado.",true);return;}
     const version={
       id:option.fromCatalog?`repdb_${option.repdb}`:option.id,
@@ -3722,27 +3756,27 @@ function changeExercise(id){
   }
   // Si se había retrocedido, primero vuelve a avanzar por las alternativas ya vistas.
   if(history.position<history.items.length-1){
-    history.position++;
-    applyExerciseVersion(index,history.items[history.position]);
-    return;
+    let nextPosition=history.position+1;
+    while(nextPosition<history.items.length&&exerciseConflictsWithOtherSlot(history.items[nextPosition],index))nextPosition++;
+    if(nextPosition<history.items.length){history.position=nextPosition;applyExerciseVersion(index,history.items[history.position]);return;}
   }
-  const choices=catalogAlternatives(current,index);
+  const choices=catalogAlternatives(current,index).filter(item=>!exerciseConflictsWithOtherSlot(item,index));
   const seen=new Set(history.items.slice(0,history.position+1).map(item=>item.repdb));
   let candidate=choices.find(item=>!seen.has(item.id));
   let fixedAlternative=false;
   // Si RepDB no ofrece una coincidencia estricta, utiliza la alternativa
   // equivalente definida para ese ejercicio en la propia rutina.
   if(!candidate){
-    const fixed=(ALTERNATIVES[current.id]||[]).find(item=>!seen.has(item.repdb));
+    const fixed=(ALTERNATIVES[current.id]||[]).find(item=>!seen.has(item.repdb)&&!exerciseConflictsWithOtherSlot(item,index));
     if(fixed){candidate=fixed;fixedAlternative=true;}
   }
   // Al llegar al final, reinicia el ciclo y vuelve a ofrecer la primera alternativa.
   if(!candidate){
     history.items=[{...current}];
     history.position=0;
-    candidate=choices[0];
+    candidate=choices.find(item=>!exerciseConflictsWithOtherSlot(item,index));
     if(!candidate){
-      const fixed=(ALTERNATIVES[current.id]||[])[0];
+      const fixed=(ALTERNATIVES[current.id]||[]).find(item=>!exerciseConflictsWithOtherSlot(item,index));
       if(fixed){candidate=fixed;fixedAlternative=true;}
     }
   }
@@ -3772,7 +3806,13 @@ function previousExercise(id){
     showStatus($("saveStatus"),"Este ya es el primer ejercicio de esta secuencia.");
     return;
   }
-  history.position--;
+  let previousPosition=history.position-1;
+  while(previousPosition>=0&&exerciseConflictsWithOtherSlot(history.items[previousPosition],index))previousPosition--;
+  if(previousPosition<0){
+    showStatus($("saveStatus"),"Los ejercicios anteriores disponibles ya se están utilizando en otras posiciones de esta rutina.",true);
+    return;
+  }
+  history.position=previousPosition;
   applyExerciseVersion(index,history.items[history.position]);
 }
 $("pendingTab").addEventListener("click",()=>{exerciseView="pending";renderWorkout();});
