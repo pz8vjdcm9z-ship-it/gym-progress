@@ -1674,7 +1674,10 @@ body.is-arniforcamp-theme .dashboard-art.helmet-awaken{animation:helmet-awaken .
 
 
 /* Ficha demostrativa de alternativas, solo Isabela */
+.isa-alt-demo .isa-external-media{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;width:100%;max-width:420px;background:#101b2a;border-radius:14px;padding:8px;overflow:hidden}.isa-alt-demo .isa-external-media.single{grid-template-columns:1fr}.isa-alt-demo .isa-external-media figure{margin:0;min-width:0}.isa-alt-demo .isa-external-media img{display:block;width:100%;height:190px;object-fit:contain;border-radius:8px;background:#172536}.isa-alt-demo .isa-external-media figcaption{text-align:center;color:#f3a9c5;font-size:9px;font-weight:900;letter-spacing:1px;padding:5px}.isa-external-credit{width:100%;text-align:center;color:var(--muted);font-size:9px;margin-top:5px}
 .isa-alt-modal{position:fixed;inset:0;z-index:9999;background:rgba(5,12,22,.78);display:flex;align-items:center;justify-content:center;padding:16px}.isa-alt-modal.hidden{display:none}.isa-alt-dialog{width:min(100%,520px);max-height:88vh;overflow:auto;background:var(--card,#fff);color:var(--text);border:1px solid rgba(243,169,197,.45);border-radius:18px;padding:16px;box-shadow:0 20px 70px rgba(0,0,0,.35)}.isa-alt-dialog h3{font-size:17px;margin:0 34px 5px 0}.isa-alt-dialog .isa-alt-meta{font-size:11px;color:var(--muted);margin-bottom:12px}.isa-alt-demo{display:flex;justify-content:center;margin:10px 0 14px}.isa-alt-demo .exercise-media{width:min(100%,340px);min-height:180px}.isa-alt-demo .exercise-media img{height:180px}.isa-alt-steps{font-size:13px;line-height:1.55;margin:10px 0}.isa-alt-cue{padding:10px 12px;border-radius:10px;background:rgba(243,169,197,.12);font-size:11px;line-height:1.45}.isa-alt-modal-actions{display:flex;gap:8px;margin-top:14px}.isa-alt-modal-actions button{flex:1;min-height:42px;border-radius:10px;border:1px solid var(--border);font-weight:800}.isa-alt-use{background:var(--accent);color:#fff;border-color:var(--accent)!important}.isa-alt-close{background:transparent;color:var(--text)}.isa-alternative-btn{cursor:pointer}
+
+.isa-fallback-media{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:7px;padding:8px;background:#0b1928!important;min-height:180px}.isa-fallback-media svg{display:block;width:100%;max-width:430px;height:auto}.isa-fallback-label{font-size:11px;font-weight:700;color:#f4c3d4;text-align:center;padding:0 8px}
 </style>
 </head>
 <body class="app-booting">
@@ -1989,7 +1992,7 @@ body.is-arniforcamp-theme .dashboard-art.helmet-awaken{animation:helmet-awaken .
 </main>
 
 <footer class="credit">
-  Ilustraciones de ejercicios: <a href="https://repdb.co" target="_blank" rel="noopener noreferrer">Exercise data by RepDB (repdb.co)</a>.
+  Ilustraciones de ejercicios: <a href="https://repdb.co" target="_blank" rel="noopener noreferrer">RepDB</a> y <a href="https://github.com/MarvinNazari/exercise-images" target="_blank" rel="noopener noreferrer">Open Exercise Illustrations (CC0)</a>.
 </footer>
 
 <!-- Spotify mini-player fijo a la ventana; controles visuales hasta completar OAuth -->
@@ -2066,6 +2069,9 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {auth:{persistSes
 
 const REPDB_JSON = "https://raw.githubusercontent.com/RepDB/exercise-dataset/main/exercises.json";
 const REPDB_ASSETS = "https://raw.githubusercontent.com/RepDB/exercise-dataset/main/";
+// Segunda biblioteca visual independiente de RepDB: Open Exercise Illustrations (CC0).
+const OPEN_EXERCISE_JSON = "https://raw.githubusercontent.com/MarvinNazari/exercise-images/main/exercises.json";
+const OPEN_EXERCISE_ASSETS = "https://raw.githubusercontent.com/MarvinNazari/exercise-images/main/";
 const LEGACY_STORAGE_KEY = "gym_progress_pro_v5";
 const LEGACY_IMPORT_CLAIM_KEY = "gym_progress_legacy_import_claimed_v1";
 const INITIAL_SESSIONS = [{
@@ -2738,13 +2744,83 @@ function renderDays(){
   });
 }
 
+function findExerciseIllustration(exercise){
+  const hasImages=record=>!!(record?.images?.flat && (
+    record.images.flat.start || record.images.flat.peak || record.images.flat.main
+  ));
+  const direct=repdbExercises.get(exercise.repdb);
+  if(hasImages(direct))return direct;
+
+  // IDs alternativos conocidos para movimientos equivalentes de la biblioteca.
+  const aliases={
+    "glute-kickback-machine":["cable-kickback","cable-hip-extension","standing-cable-kickback","glute-kickback"],
+    "cable-kickback":["glute-kickback-machine","cable-hip-extension","standing-cable-kickback","glute-kickback"],
+    "hip-abduction":["cable-hip-abduction","side-lying-hip-abduction","machine-hip-abduction"],
+    "seated-leg-curl":["lying-leg-curl","leg-curl","band-leg-curl"],
+    "leg-press":["sled-leg-press","horizontal-leg-press","single-leg-press"],
+    "seated-calf-raise":["standing-calf-raise","leg-press-calf-raise"],
+    "cable-crunch":["crunch","kneeling-cable-crunch","reverse-crunch"],
+    "bulgarian-split-squat":["split-squat","rear-foot-elevated-split-squat","reverse-lunge"],
+    "step-up":["box-step-up","weighted-step-up"],
+    "band-kickback":["cable-kickback","quadruped-hip-extension"]
+  };
+  for(const id of (aliases[exercise.repdb]||[])){
+    const candidate=repdbExercises.get(id);
+    if(hasImages(candidate))return candidate;
+  }
+
+  // Último recurso: busca en el catálogo un ejercicio ilustrado de nombre/músculo similar.
+  const normalize=value=>String(value||"").toLocaleLowerCase("es").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9 ]/g," ");
+  const tokens=value=>normalize(value).split(/\s+/).filter(t=>t.length>3&&!["con","para","del","una","unos","desde","maquina"].includes(t));
+  const wanted=new Set([...tokens(exercise.name),...tokens(exercise.muscle)]);
+  let best=null,bestScore=0;
+  for(const candidate of exerciseCatalog){
+    if(!hasImages(candidate))continue;
+    const candidateText=[candidate.name_es,candidate.name,candidate.muscles,candidate.primary_muscles,candidate.equipment].flat().join(" ");
+    const words=tokens(candidateText);
+    let score=0;
+    for(const word of words)if(wanted.has(word))score+=2;
+    const muscleText=normalize([candidate.muscles,candidate.primary_muscles].flat().join(" "));
+    if(/glute|gluteo|hip|cadera/.test(normalize(exercise.muscle))&&/glute|hip|cadera/.test(muscleText))score+=5;
+    if(/cuadriceps|pierna/.test(normalize(exercise.muscle))&&/quad|quadriceps|leg/.test(muscleText))score+=4;
+    if(/isquiotibial/.test(normalize(exercise.muscle))&&/hamstring|isquiotibial/.test(muscleText))score+=5;
+    if(score>bestScore){bestScore=score;best=candidate;}
+  }
+  return bestScore>=4?best:null;
+}
+
+function exerciseFallbackIllustration(exercise){
+  const text=String(exercise.name||"").toLocaleLowerCase("es");
+  let kind="squat",label="Flexiona y extiende las piernas";
+  if(/puente|hip thrust|glute bridge/.test(text)){kind="bridge";label="Eleva y baja la cadera";}
+  else if(/peso muerto|pull.?through|rumano/.test(text)){kind="hinge";label="Lleva la cadera atrás y vuelve";}
+  else if(/abdu|pasos laterales/.test(text)){kind="abduction";label="Separa la pierna hacia fuera";}
+  else if(/gemelo|calf/.test(text)){kind="calf";label="Eleva y baja los talones";}
+  else if(/curl femoral|femoral/.test(text)){kind="curl";label="Flexiona las rodillas";}
+  else if(/patada|extensi[oó]n de cadera/.test(text)){kind="kickback";label="Lleva la pierna hacia atrás";}
+  else if(/plancha|bird dog|dead bug|crunch/.test(text)){kind="core";label="Mantén el tronco estable";}
+  const poses={
+    squat:[["M78 42 L78 70 L62 91 L48 91 M78 70 L96 90 L112 90","M78 70 L78 94 L60 113 L46 113 M78 94 L98 111 L114 111"],["M78 42 L78 70 L64 87 L48 87 M78 70 L94 88 L110 88","M78 70 L78 94 L62 110 L48 110 M78 94 L96 110 L112 110"]],
+    bridge:[["M38 94 L65 91 L86 72 L111 72 M65 91 L72 109","M38 94 L65 91 L86 91 L111 91 M65 91 L72 109"],["M38 94 L65 91 L86 72 L111 72 M65 91 L72 109","M38 94 L65 91 L86 91 L111 91 M65 91 L72 109"]],
+    hinge:[["M78 42 L91 68 L110 82 L124 82 M91 68 L78 96 L65 112","M78 42 L91 68 L110 82 L124 82 M91 68 L78 96 L65 112"],["M78 42 L98 64 L117 72 L130 72 M98 64 L87 96 L74 112","M78 42 L98 64 L117 72 L130 72 M98 64 L87 96 L74 112"]],
+    abduction:[["M78 42 L78 72 L78 101 L66 118 M78 72 L97 91 L110 91","M78 42 L78 72 L78 101 L66 118 M78 72 L112 75 L126 75"],["M78 42 L78 72 L78 101 L66 118 M78 72 L97 91 L110 91","M78 42 L78 72 L78 101 L66 118 M78 72 L112 75 L126 75"]],
+    calf:[["M78 42 L78 70 L78 94 L68 115 M78 94 L92 115","M78 42 L78 70 L78 94 L68 115 M78 94 L92 115"],["M78 42 L78 70 L78 94 L68 115 M78 94 L92 115","M78 42 L78 70 L78 87 L68 108 M78 87 L92 108"]],
+    curl:[["M42 92 L72 92 L95 92 L116 108 M72 92 L62 112","M42 92 L72 92 L95 92 L116 75 M72 92 L62 112"],["M42 92 L72 92 L95 92 L116 108 M72 92 L62 112","M42 92 L72 92 L95 92 L116 75 M72 92 L62 112"]],
+    kickback:[["M60 75 L91 75 L106 91 L121 91 M91 75 L77 99 L63 112","M60 75 L91 75 L106 91 L121 91 M91 75 L77 99 L47 88"],["M60 75 L91 75 L106 91 L121 91 M91 75 L77 99 L63 112","M60 75 L91 75 L106 91 L121 91 M91 75 L77 99 L47 88"]],
+    core:[["M44 91 L78 91 L108 91 M57 91 L48 111 M93 91 L103 111","M44 91 L78 91 L108 91 M57 91 L48 111 M93 91 L103 111"],["M44 91 L78 91 L108 91 M57 91 L48 111 M93 91 L103 111","M44 91 L78 91 L108 91 M57 91 L48 111 M93 91 L103 111"]]
+  };
+  const lines=poses[kind]||poses.squat;
+  const person=(path,x)=>`<g transform="translate(${x} 0)" fill="none" stroke="#f3a9c5" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><circle cx="78" cy="27" r="9" fill="#f3a9c5" stroke="none"/><path d="${path}"/></g>`;
+  return `<div class="exercise-media isa-fallback-media"><svg viewBox="0 0 320 150" role="img" aria-label="${escapeHTML(exercise.name)}: ${escapeHTML(label)}"><rect x="3" y="3" width="151" height="144" rx="13" fill="#102235"/><rect x="166" y="3" width="151" height="144" rx="13" fill="#102235"/><text x="78" y="18" fill="#b9c5d2" font-size="9" text-anchor="middle">INICIO</text><text x="241" y="18" fill="#b9c5d2" font-size="9" text-anchor="middle">MOVIMIENTO</text>${person(lines[0][0],0)}${person(lines[1][0],163)}<path d="M145 73 L175 73 M168 66 L175 73 L168 80" fill="none" stroke="#f3a9c5" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="isa-fallback-label">${escapeHTML(label)} · Demostración esquemática</div></div>`;
+}
+
 function imageMarkup(exercise){
-  const record=repdbExercises.get(exercise.repdb);
+  const record=findExerciseIllustration(exercise);
   const flat=record?.images?.flat;
-  if(!flat)return `<div class="exercise-media"><div class="media-empty">Ilustración RepDB no disponible para este ejercicio</div></div>`;
+  if(!flat)return exerciseFallbackIllustration(exercise);
   const paths=[flat.start,flat.peak].filter(Boolean);
   if(!paths.length && flat.main)paths.push(flat.main);
-  if(!paths.length)return `<div class="exercise-media"><div class="media-empty">Ilustración RepDB no disponible</div></div>`;
+  if(!paths.length)return exerciseFallbackIllustration(exercise);
   const imgs=paths.map(path=>`<img loading="lazy" decoding="async" src="${REPDB_ASSETS+path}" alt="${escapeHTML(exercise.name)}" onerror="this.remove()">`).join("");
   return `<div class="exercise-media ${paths.length===1?"single":""}">${imgs}</div>`;
 }
@@ -3464,6 +3540,81 @@ function getIsabelaAlternatives(slot){
   return result;
 }
 let pendingIsabelaAlternative=null;
+let openExerciseIllustrationsPromise=null;
+let isabelaDemoRequestId=0;
+function normalizeExerciseText(value){
+  return String(value||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();
+}
+function loadOpenExerciseIllustrations(){
+  if(!openExerciseIllustrationsPromise){
+    openExerciseIllustrationsPromise=fetch(OPEN_EXERCISE_JSON,{cache:"force-cache"}).then(response=>{
+      if(!response.ok)throw new Error(`Open Exercise Illustrations HTTP ${response.status}`);
+      return response.json();
+    }).then(data=>{
+      const list=Array.isArray(data)?data:(data.exercises||[]);
+      if(!list.length)throw new Error("La biblioteca externa no contiene ejercicios");
+      return list;
+    }).catch(error=>{openExerciseIllustrationsPromise=null;throw error;});
+  }
+  return openExerciseIllustrationsPromise;
+}
+const OPEN_EXERCISE_ALIASES={
+  "hip thrust":["hip thrust","barbell hip thrust","machine hip thrust"],
+  "glute bridge":["glute bridge","weighted glute bridge","floor glute bridge"],
+  "cable pull through":["cable pull through","pull through"],
+  "romanian deadlift":["romanian deadlift","dumbbell romanian deadlift","barbell romanian deadlift"],
+  "leg press":["leg press","45 degree leg press"],
+  "goblet squat":["goblet squat"],
+  "barbell squat":["barbell squat","back squat","squat"],
+  "bulgarian split squat":["bulgarian split squat","rear foot elevated split squat"],
+  "reverse lunge":["reverse lunge","backward lunge"],
+  "split squat":["split squat"],
+  "step up":["step up","dumbbell step up"],
+  "hip abduction":["hip abduction","machine hip abduction","standing cable hip abduction"],
+  "seated calf raise":["seated calf raise","calf raise"],
+  "standing calf raise":["standing calf raise"],
+  "sumo squat":["sumo squat","dumbbell sumo squat"],
+  "seated leg curl":["seated leg curl","leg curl"],
+  "cable kickback":["cable glute kickback","glute kickback","cable kickback"],
+  "plank":["plank","forearm plank"],
+  "cable crunch":["cable crunch","kneeling cable crunch"]
+};
+function findOpenExerciseIllustration(list,alt){
+  const wanted=normalizeExerciseText(`${alt.name||""} ${alt.repdb||""}`);
+  const aliases=Object.entries(OPEN_EXERCISE_ALIASES).find(([key,values])=>wanted.includes(normalizeExerciseText(key))||values.some(v=>wanted.includes(normalizeExerciseText(v))))?.[1]||[];
+  const names=[wanted,...aliases.map(normalizeExerciseText),normalizeExerciseText(alt.repdb).replace(/-/g," ")].filter(Boolean);
+  const entries=list.map(item=>({item,names:[item.name,...(item.aliases||[])].map(normalizeExerciseText)}));
+  for(const name of names){const hit=entries.find(x=>x.names.includes(name));if(hit)return hit.item;}
+  // Coincidencia aproximada por nombre, limitada a movimientos de tren inferior.
+  const tokens=new Set(wanted.split(" ").filter(x=>x.length>3));
+  let best=null,bestScore=0;
+  for(const entry of entries){
+    const hay=entry.names.join(" ");
+    const score=[...tokens].filter(token=>hay.includes(token)).length;
+    if(score>bestScore){best=entry.item;bestScore=score;}
+  }
+  return bestScore>=2?best:null;
+}
+async function renderIsabelaExternalDemo(alt,demo){
+  const requestId=++isabelaDemoRequestId;
+  demo.innerHTML='<div class="media-empty">Buscando demostración en una segunda biblioteca…</div>';
+  try{
+    const list=await loadOpenExerciseIllustrations();
+    if(requestId!==isabelaDemoRequestId||!demo.isConnected)return;
+    const entry=findOpenExerciseIllustration(list,alt);
+    if(!entry||!entry.images){throw new Error("No hay una coincidencia visual suficientemente clara");}
+    const frames=(entry.frames||Object.keys(entry.images)).filter(key=>entry.images[key]).map(key=>({key,path:entry.images[key]}));
+    if(!frames.length)throw new Error("El ejercicio no tiene imágenes disponibles");
+    const chosen=frames.slice(0,3);
+    if(requestId!==isabelaDemoRequestId||!demo.isConnected)return;
+    demo.innerHTML=`<div class="exercise-media isa-external-media ${chosen.length===1?"single":""}">${chosen.map((frame,i)=>`<figure><img loading="eager" decoding="async" src="${OPEN_EXERCISE_ASSETS+frame.path}" alt="${escapeHTML(entry.name||alt.name)} · ${i===0?"posición inicial":i===chosen.length-1?"posición final":"posición intermedia"}" onerror="this.closest('figure').remove()"><figcaption>${i===0?"INICIO":i===chosen.length-1?"FINAL":"MOVIMIENTO"}</figcaption></figure>`).join("")}</div><div class="isa-external-credit">Demostración: ${escapeHTML(entry.name||alt.name)} · Open Exercise Illustrations (CC0) · Ilustración orientativa; revisa la técnica indicada.</div>`;
+    if(!demo.querySelector("img"))throw new Error("No se pudieron cargar las imágenes");
+  }catch(error){
+    if(requestId!==isabelaDemoRequestId||!demo.isConnected)return;
+    console.warn("No se pudo cargar la segunda biblioteca visual:",error);
+    demo.innerHTML=imageMarkup({...alt,name:alt.name,repdb:alt.repdb})+`<div class="isa-external-credit">No se encontró una imagen equivalente en la segunda biblioteca; se muestra la alternativa disponible.</div>`;
+  }
+}
 function openIsabelaAlternativePreview(id,altIndex){
   if(!isIsabelaAccount()||adminPreviewMode)return;
   const index=activeRoutine.findIndex(x=>x.id===id);if(index<0)return;
@@ -3477,7 +3628,7 @@ function openIsabelaAlternativePreview(id,altIndex){
   modal.querySelector("#isaAltTitle").textContent=alt.name;
   modal.querySelector(".isa-alt-meta").textContent=`${alt.muscle} · Material: ${alt.equipment}`;
   const demo=modal.querySelector(".isa-alt-demo");
-  demo.innerHTML=alt.repdb?imageMarkup({...alt,name:alt.name,repdb:alt.repdb}):'<div class="media-empty">Demostración visual no disponible para esta variante.</div>';
+  renderIsabelaExternalDemo(alt,demo);
   modal.querySelector(".isa-alt-steps").textContent=alt.instruction;
   modal.querySelector(".isa-alt-cue").textContent="Haz primero el movimiento sin carga o con una carga ligera. Mantén el control durante la subida y la bajada; detente si aparece dolor.";
   modal.classList.remove("hidden");
