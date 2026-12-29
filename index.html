@@ -2869,7 +2869,6 @@ function renderWorkout(){
             <div class="exercise-meta">${escapeHTML(exercise.muscle)} · ${escapeHTML(exercise.equipment)}</div>
           </div></div>
           <p class="instructions">${escapeHTML(exercise.instruction)}</p>
-          ${isIsabelaAccount()&&!adminPreviewMode&&(getIsabelaAlternatives(exercise.originalId||exercise.id)).length?`<section class="isa-alternatives"><div class="isa-alternatives-title">¿No tienes esta máquina o material?</div><p class="isa-alternatives-note">Toca una alternativa para ver su demostración y los pasos antes de cambiar el ejercicio.</p><div class="isa-alternative-list">${getIsabelaAlternatives(exercise.originalId||exercise.id).map((alt,altIndex)=>`<button type="button" class="isa-alternative-btn" data-isa-alt="${escapeHTML(exercise.id)}" data-isa-alt-index="${altIndex}">${escapeHTML(alt.name)}<small>${escapeHTML(alt.equipment)} · ${escapeHTML(alt.muscle)}</small></button>`).join("")}</div></section>`:""}
           <div class="tags"><span class="tag">${repsLabel}</span><span class="tag">Descanso: ${Number(exercise.rest)||60} s</span></div>
           <div class="previous">Último peso registrado: ${previousText}</div>
           <div class="inputs">
@@ -2879,8 +2878,8 @@ function renderWorkout(){
           </div>
           <div class="exercise-actions">
             <button type="button" class="exercise-action complete" data-complete="${escapeHTML(exercise.id)}">${completedIds.has(exercise.id)?"✓ COMPLETADO":"MARCAR COMO COMPLETADO"}</button>
-            <button type="button" class="exercise-action" data-previous="${escapeHTML(exercise.id)}">ANTERIOR</button>
-            <button type="button" class="exercise-action" data-change="${escapeHTML(exercise.id)}">SIGUIENTE</button>
+            <button type="button" class="exercise-action" data-previous="${escapeHTML(exercise.id)}">${isIsabelaAccount()?"EJERCICIO ANTERIOR":"ANTERIOR"}</button>
+            <button type="button" class="exercise-action" data-change="${escapeHTML(exercise.id)}">${isIsabelaAccount()?"OTRO EJERCICIO":"SIGUIENTE"}</button>
           </div>
         </div>
       </div>
@@ -3509,38 +3508,41 @@ const ISABELA_SLOT_MUSCLES={
   isa_leg_press:["quadriceps","gluteus_maximus"],isa_bulgarian:["quadriceps","gluteus_maximus"],
   isa_abduction:["gluteus_medius"],isa_calf:["gastrocnemius","soleus"],
   isa_sumo:["gluteus_maximus","adductors"],isa_bridge:["gluteus_maximus"],
-  isa_legcurl:["hamstrings"],isa_kickback:["gluteus_maximus"]
+  isa_legcurl:["hamstrings"],isa_kickback:["gluteus_maximus"],
+  isa_crunch:["rectus_abdominis","obliques"],isa_plank:["rectus_abdominis","obliques"]
 };
 const isabelaAlternativesCache=new Map();
 function getIsabelaAlternatives(slot){
   if(isabelaAlternativesCache.has(slot))return isabelaAlternativesCache.get(slot);
-  const curated=(ISABELA_ALTERNATIVES[slot]||[]).map(x=>({...x}));
-  if(!["isa_hip_thrust","isa_rdl","isa_leg_press","isa_bulgarian","isa_abduction","isa_calf","isa_sumo","isa_bridge","isa_legcurl","isa_kickback"].includes(slot)){
-    isabelaAlternativesCache.set(slot,curated);return curated;
-  }
   const targets=ISABELA_SLOT_MUSCLES[slot]||[];
   const base=ISABELA_ROUTINES[1].concat(ISABELA_ROUTINES[2]).find(x=>x.id===slot);
+  const curated=(ISABELA_ALTERNATIVES[slot]||[]).filter(x=>{
+    if(!x.repdb)return false;
+    const record=repdbExercises.get(x.repdb);
+    return !!(record?.images?.flat && (record.images.flat.start||record.images.flat.peak||record.images.flat.main));
+  }).map(x=>({...x}));
   const existing=new Set(curated.map(x=>String(x.name||"").toLowerCase()));
   const discovered=exerciseCatalog.filter(ex=>{
     if(!ex||!ex.id||ex.category!=="strength"||!ex.name_es||forbiddenExercise(ex))return false;
     if(base&&ex.id===base.repdb)return false;
-    if(!ex.images?.flat||!ex.images.flat.start&&!ex.images.flat.peak&&!ex.images.flat.main)return false;
+    const flat=ex.images?.flat;
+    if(!flat||!(flat.start||flat.peak||flat.main))return false;
     const primary=(ex.primary_muscles||[]).map(x=>String(x).toLowerCase());
     if(!targets.some(t=>primary.includes(t)))return false;
-    const name=String(ex.name_es).toLowerCase();
-    if(existing.has(name))return false;
+    if(existing.has(String(ex.name_es).toLowerCase()))return false;
     return true;
-  }).slice(0,14).map(ex=>({
+  }).map(ex=>({
     id:`isa_catalog_${ex.id}`,repdb:ex.id,name:ex.name_es,
     muscle:(ex.primary_muscles||[]).join(", ")||"Glúteos y piernas",
-    equipment:typeof ex.equipment==="string"?ex.equipment:(ex.equipment?.name||"Consultar material de la ficha"),
-    instruction:Array.isArray(ex.instructions_es)?ex.instructions_es.join(" "):(ex.instructions_es||ex.description_es||"Realiza el recorrido de forma controlada y sin impulso."),
+    equipment:typeof ex.equipment==="string"?ex.equipment:(ex.equipment?.name||"Material según ficha"),
+    instruction:Array.isArray(ex.instructions_es)?ex.instructions_es.join(" "):(ex.instructions_es||ex.description_es||"Realiza el movimiento de forma controlada y sin impulso."),
     fromCatalog:true
   }));
   const result=curated.concat(discovered);
   isabelaAlternativesCache.set(slot,result);
   return result;
 }
+
 let pendingIsabelaAlternative=null;
 let openExerciseIllustrationsPromise=null;
 let isabelaDemoRequestId=0;
@@ -3690,6 +3692,34 @@ function changeExercise(id){
     history={items:[{...current}],position:0};
     exerciseSwapHistory[slot]=history;
   }
+  if(isIsabelaAccount()){
+    if(history.position<history.items.length-1){
+      history.position++;
+      applyExerciseVersion(index,history.items[history.position]);
+      return;
+    }
+    const options=getIsabelaAlternatives(slot);
+    const seen=new Set(history.items.slice(0,history.position+1).map(item=>item.repdb));
+    let option=options.find(item=>!seen.has(item.repdb));
+    if(!option){
+      history.items=[{...current}];
+      history.position=0;
+      option=options[0];
+    }
+    if(!option){showStatus($("saveStatus"),"No hay más ejercicios ilustrados disponibles para este grupo muscular en el catálogo cargado.",true);return;}
+    const version={
+      id:option.fromCatalog?`repdb_${option.repdb}`:option.id,
+      repdb:option.repdb,name:option.name,muscle:String(option.muscle||current.muscle).replaceAll("-"," "),
+      equipment:option.equipment||"Consultar material",instruction:option.instruction||"Realiza el movimiento con control.",
+      reps:current.reps||12,unit:current.unit,sets:current.sets||3,rest:current.rest||60,
+      bodyweight:/peso corporal|esterilla|banda/i.test(option.equipment||""),originalId:slot,isabelaAlternative:true
+    };
+    history.items=history.items.slice(0,history.position+1);
+    history.items.push({...version});
+    history.position=history.items.length-1;
+    applyExerciseVersion(index,version);
+    return;
+  }
   // Si se había retrocedido, primero vuelve a avanzar por las alternativas ya vistas.
   if(history.position<history.items.length-1){
     history.position++;
@@ -3766,8 +3796,6 @@ $("exerciseList").addEventListener("click",event=>{
   const complete=event.target.closest("[data-complete]");
   const change=event.target.closest("[data-change]");
   const previous=event.target.closest("[data-previous]");
-  const isaAlt=event.target.closest("[data-isa-alt]");
-  if(isaAlt){openIsabelaAlternativePreview(isaAlt.dataset.isaAlt,isaAlt.dataset.isaAltIndex);return;}
   if(complete)toggleComplete(complete.dataset.complete);
   if(change)changeExercise(change.dataset.change);
   if(previous)previousExercise(previous.dataset.previous);
