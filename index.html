@@ -82,6 +82,7 @@ main{padding-bottom:28px}
 .input-field label{display:block;margin:0 0 4px;color:var(--muted);font-size:8px;font-weight:850;letter-spacing:.45px}
 .input-field input{display:block;width:100%;min-width:0;height:37px;padding:0 8px;border:1px solid rgba(176,198,222,.2);border-radius:8px;background:#0a1726;color:var(--text);font-size:13px}
 .input-field input::placeholder{color:#687d94}
+.isa-alternatives{margin-top:13px;padding:12px;border:1px solid rgba(243,169,197,.35);border-radius:12px;background:rgba(243,169,197,.055)}.isa-alternatives-title{font-size:10px;font-weight:900;letter-spacing:.04em;color:var(--text);margin-bottom:5px}.isa-alternatives-note{font-size:10px;line-height:1.45;color:var(--muted);margin:0 0 8px}.isa-alternative-list{display:flex;flex-direction:column;gap:6px}.isa-alternative-btn{width:100%;text-align:left;border:1px solid rgba(243,169,197,.27);border-radius:9px;padding:9px 10px;background:rgba(255,255,255,.035);color:var(--text);font-size:11px;font-weight:750}.isa-alternative-btn small{display:block;color:var(--muted);font-size:9px;font-weight:550;margin-top:3px}.isa-alternative-btn:active{transform:scale(.99)}
 .exercise-actions{display:flex;gap:7px;margin-top:9px;flex-wrap:wrap}.exercise-action{border:1px solid var(--border);border-radius:9px;padding:9px 11px;background:#1b3048;color:var(--soft);font-size:10px;font-weight:850}.exercise-action[data-previous],.exercise-action[data-change]{border-color:rgba(85,223,189,.42);background:rgba(85,223,189,.10);color:#baffed;padding:7px 10px;font-size:9px;min-width:78px}.exercise-action.complete{border-color:rgba(85,223,189,.4);background:rgba(85,223,189,.12);color:#aaf3df}.exercise-card.is-complete{border-color:rgba(85,223,189,.55);background:linear-gradient(145deg,rgba(25,62,57,.98),rgba(17,43,49,.98))}.exercise-card.is-complete .exercise-name{text-decoration:line-through;text-decoration-color:rgba(85,223,189,.6)}.save-panel{margin-top:18px;padding:15px;border:1px solid rgba(85,223,189,.25);border-radius:17px;background:linear-gradient(145deg,rgba(18,55,55,.72),rgba(20,34,54,.95))}
 .save-panel p{margin:0 0 11px;color:#c1d9d6;font-size:11px;line-height:1.5}
 .save-panel .primary-btn{min-height:49px}
@@ -2088,21 +2089,87 @@ const ISABELA_DAYS = {
   2:{short:"SESIÓN B",name:"Sesión B",title:"Glúteos + piernas + abdominales",desc:"Prioridad en glúteos y piernas con movimientos complementarios y trabajo abdominal."}
 };
 const ISABELA_ROUTINES = {
+  // Orden: movimientos principales y técnicamente más exigentes primero;
+  // accesorios y trabajo de menor demanda al final.
   1:[
     {id:"isa_hip_thrust",repdb:"hip-thrust",name:"Hip thrust",muscle:"Glúteos",equipment:"Máquina o barra",instruction:"Apoya la parte alta de la espalda y eleva la pelvis extendiendo la cadera, sin arquear la zona lumbar."},
+    {id:"isa_rdl",repdb:"romanian-deadlift",name:"Peso muerto rumano",muscle:"Glúteos e isquiotibiales",equipment:"Mancuernas",instruction:"Lleva la cadera hacia atrás con la espalda neutra y las rodillas ligeramente flexionadas."},
     {id:"isa_leg_press",repdb:"leg-press",name:"Prensa de piernas",muscle:"Cuádriceps y glúteos",equipment:"Máquina",instruction:"Apoya la espalda, baja con control sin despegar la pelvis y empuja sin bloquear las rodillas."},
     {id:"isa_bulgarian",repdb:"bulgarian-split-squat",name:"Sentadilla búlgara",muscle:"Glúteos y cuádriceps",equipment:"Mancuernas y banco",instruction:"Coloca el pie trasero sobre un banco, desciende con control y mantén estable la rodilla delantera."},
-    {id:"isa_rdl",repdb:"romanian-deadlift",name:"Peso muerto rumano",muscle:"Glúteos e isquiotibiales",equipment:"Mancuernas",instruction:"Lleva la cadera hacia atrás con la espalda neutra y las rodillas ligeramente flexionadas."},
     {id:"isa_abduction",repdb:"hip-abduction",name:"Abducción de cadera",muscle:"Glúteo medio",equipment:"Máquina",instruction:"Mantén el tronco estable y separa las rodillas sin impulso. Regresa lentamente."},
     {id:"isa_calf",repdb:"seated-calf-raise",name:"Elevación de gemelos sentado",muscle:"Gemelos",equipment:"Máquina",instruction:"Baja los talones con control y elévalos realizando todo el recorrido, sin rebotes."}
   ],
   2:[
-    {id:"isa_bridge",repdb:"glute-bridge",name:"Puente de glúteos",muscle:"Glúteos",equipment:"Esterilla",instruction:"Túmbate con las rodillas flexionadas. Eleva la pelvis apretando los glúteos y baja lentamente.",bodyweight:true},
-    {id:"isa_kickback",repdb:"cable-kickback",name:"Patada de glúteo en polea",muscle:"Glúteos",equipment:"Polea y tobillera",instruction:"Lleva la pierna hacia atrás sin girar la pelvis ni arquear la espalda."},
     {id:"isa_sumo",repdb:"sumo-squat",name:"Sentadilla sumo",muscle:"Glúteos y aductores",equipment:"Mancuerna",instruction:"Separa los pies, orienta las puntas hacia fuera y desciende manteniendo el tronco estable."},
+    {id:"isa_bridge",repdb:"glute-bridge",name:"Puente de glúteos",muscle:"Glúteos",equipment:"Esterilla",instruction:"Túmbate con las rodillas flexionadas. Eleva la pelvis apretando los glúteos y baja lentamente.",bodyweight:true},
     {id:"isa_legcurl",repdb:"seated-leg-curl",name:"Curl femoral sentado",muscle:"Isquiotibiales",equipment:"Máquina",instruction:"Ajusta el rodillo por encima de los tobillos. Flexiona las rodillas y vuelve lentamente."},
+    {id:"isa_kickback",repdb:"cable-kickback",name:"Patada de glúteo en polea",muscle:"Glúteos",equipment:"Polea y tobillera",instruction:"Lleva la pierna hacia atrás sin girar la pelvis ni arquear la espalda."},
     {id:"isa_plank",repdb:"plank",name:"Plancha abdominal",muscle:"Core",equipment:"Esterilla",instruction:"Apoya antebrazos y puntas de los pies. Mantén el cuerpo alineado y el abdomen activo.",reps:30,unit:"segundos",bodyweight:true},
     {id:"isa_crunch",repdb:"cable-crunch",name:"Crunch abdominal en polea",muscle:"Abdominales",equipment:"Polea y cuerda",instruction:"Acerca las costillas a la pelvis flexionando el tronco, sin tirar solo con los brazos."}
+  ]
+};
+// Alternativas exclusivas de Isabela. Son opciones de sustitución del mismo patrón
+// o función principal; el material indicado debe estar disponible en su gimnasio.
+const ISABELA_ALTERNATIVES = {
+  isa_hip_thrust:[
+    {id:"isa_alt_hip_bar",name:"Hip thrust con barra",muscle:"Glúteos",equipment:"Barra y banco",instruction:"Apoya la parte alta de la espalda en el banco y extiende la cadera sin arquear la zona lumbar."},
+    {id:"isa_alt_glute_bridge_load",name:"Puente de glúteos con mancuerna",muscle:"Glúteos",equipment:"Mancuerna y esterilla",instruction:"Coloca una mancuerna estable sobre la pelvis, eleva la cadera y baja lentamente."},
+    {id:"isa_alt_pullthrough",name:"Pull-through en polea",muscle:"Glúteos e isquiotibiales",equipment:"Polea baja y cuerda",instruction:"Lleva la cadera atrás y extiéndela para volver erguida, manteniendo la espalda neutra."}
+  ],
+  isa_rdl:[
+    {id:"isa_alt_rdl_bar",name:"Peso muerto rumano con barra",muscle:"Glúteos e isquiotibiales",equipment:"Barra",instruction:"Desliza la barra cerca de las piernas y lleva la cadera atrás sin redondear la espalda."},
+    {id:"isa_alt_rdl_db",name:"Peso muerto rumano con mancuernas",muscle:"Glúteos e isquiotibiales",equipment:"Mancuernas",instruction:"Flexiona ligeramente las rodillas y lleva la cadera atrás manteniendo las mancuernas cerca del cuerpo."},
+    {id:"isa_alt_pullthrough_rdl",name:"Pull-through en polea",muscle:"Glúteos e isquiotibiales",equipment:"Polea baja y cuerda",instruction:"Realiza una bisagra de cadera y termina extendiendo la cadera sin inclinarte hacia atrás."}
+  ],
+  isa_leg_press:[
+    {id:"isa_alt_goblet",name:"Sentadilla goblet",muscle:"Cuádriceps y glúteos",equipment:"Mancuerna",instruction:"Sujeta una mancuerna frente al pecho, flexiona caderas y rodillas y sube empujando el suelo."},
+    {id:"isa_alt_squat_bar",name:"Sentadilla con barra",muscle:"Cuádriceps y glúteos",equipment:"Barra y soporte",instruction:"Apoya la barra de forma estable, desciende solo hasta donde mantengas el control y vuelve a subir."},
+    {id:"isa_alt_stepup",name:"Subida al cajón",muscle:"Cuádriceps y glúteos",equipment:"Cajón o banco estable",instruction:"Sube empujando con la pierna apoyada arriba y baja despacio sin impulsarte con la pierna inferior."}
+  ],
+  isa_bulgarian:[
+    {id:"isa_alt_reverse_lunge",name:"Zancada hacia atrás",muscle:"Glúteos y cuádriceps",equipment:"Peso corporal o mancuernas",instruction:"Da un paso atrás, baja ambas rodillas con control y vuelve empujando con el pie delantero."},
+    {id:"isa_alt_split_squat",name:"Sentadilla dividida",muscle:"Glúteos y cuádriceps",equipment:"Peso corporal o mancuernas",instruction:"Mantén los pies separados delante y detrás, baja verticalmente y conserva el equilibrio."},
+    {id:"isa_alt_stepup_bul",name:"Subida al cajón con mancuernas",muscle:"Glúteos y cuádriceps",equipment:"Cajón y mancuernas",instruction:"Sube al cajón con una pierna y controla la bajada; evita impulsarte con la pierna que queda abajo."}
+  ],
+  isa_abduction:[
+    {id:"isa_alt_cable_abduction",name:"Abducción de cadera en polea",muscle:"Glúteo medio",equipment:"Polea baja y tobillera",instruction:"Lleva la pierna hacia fuera sin inclinar el tronco ni girar la pelvis."},
+    {id:"isa_alt_side_abduction",name:"Abducción lateral tumbada",muscle:"Glúteo medio",equipment:"Esterilla",instruction:"Túmbate de lado y eleva la pierna superior sin girar la pelvis."},
+    {id:"isa_alt_band_walk",name:"Pasos laterales con banda",muscle:"Glúteo medio",equipment:"Banda elástica",instruction:"Coloca la banda sobre las rodillas o los tobillos y da pasos laterales manteniendo tensión."}
+  ],
+  isa_calf:[
+    {id:"isa_alt_standing_calf",name:"Elevación de gemelos de pie",muscle:"Gemelos",equipment:"Peso corporal o mancuernas",instruction:"Eleva los talones, haz una pausa arriba y baja lentamente con recorrido cómodo."},
+    {id:"isa_alt_legpress_calf",name:"Gemelos en prensa",muscle:"Gemelos",equipment:"Prensa de piernas",instruction:"Apoya la parte delantera de los pies en la plataforma y mueve los tobillos sin bloquear las rodillas."},
+    {id:"isa_alt_single_calf",name:"Gemelo a una pierna",muscle:"Gemelos",equipment:"Peso corporal y apoyo estable",instruction:"Eleva y baja el talón de una pierna con control; utiliza un apoyo para mantener el equilibrio."}
+  ],
+  isa_sumo:[
+    {id:"isa_alt_goblet_sumo",name:"Sentadilla goblet",muscle:"Glúteos y aductores",equipment:"Mancuerna",instruction:"Sujeta la mancuerna frente al pecho, baja con las rodillas siguiendo la dirección de los pies y sube con control."},
+    {id:"isa_alt_sumo_bar",name:"Sentadilla sumo con barra",muscle:"Glúteos y aductores",equipment:"Barra",instruction:"Adopta una postura amplia, orienta las puntas hacia fuera y desciende manteniendo la espalda neutra."},
+    {id:"isa_alt_adductor_squat",name:"Sentadilla amplia sin carga",muscle:"Glúteos y aductores",equipment:"Peso corporal",instruction:"Coloca los pies más separados que los hombros y flexiona las rodillas siguiendo la línea de los pies."}
+  ],
+  isa_bridge:[
+    {id:"isa_alt_bridge_db",name:"Puente de glúteos con mancuerna",muscle:"Glúteos",equipment:"Mancuerna y esterilla",instruction:"Coloca una mancuerna estable sobre la pelvis y eleva la cadera sin arquear la zona lumbar."},
+    {id:"isa_alt_hipthrust_bench",name:"Hip thrust en banco",muscle:"Glúteos",equipment:"Banco y mancuerna o barra",instruction:"Apoya la parte alta de la espalda en el banco y eleva la pelvis contrayendo los glúteos."},
+    {id:"isa_alt_bridge_band",name:"Puente con banda elástica",muscle:"Glúteos",equipment:"Banda elástica y esterilla",instruction:"Mantén tensión en la banda sobre las rodillas y eleva la pelvis sin dejar que las rodillas se junten."}
+  ],
+  isa_legcurl:[
+    {id:"isa_alt_legcurl_lying",name:"Curl femoral tumbado",muscle:"Isquiotibiales",equipment:"Máquina de curl tumbado",instruction:"Mantén la pelvis apoyada, flexiona las rodillas y baja el rodillo lentamente."},
+    {id:"isa_alt_legcurl_ball",name:"Curl femoral con deslizamiento",muscle:"Isquiotibiales",equipment:"Toalla o discos deslizantes y suelo liso",instruction:"Desde un puente de glúteos, desliza los talones alejándolos y vuelve sin dejar caer la pelvis."},
+    {id:"isa_alt_legcurl_band",name:"Curl femoral con banda",muscle:"Isquiotibiales",equipment:"Banda elástica y anclaje seguro",instruction:"Flexiona la rodilla contra la resistencia de la banda y regresa lentamente."}
+  ],
+  isa_kickback:[
+    {id:"isa_alt_kickback_band",name:"Patada de glúteo con banda",muscle:"Glúteos",equipment:"Banda elástica",instruction:"Lleva la pierna hacia atrás contra la banda sin girar la pelvis ni arquear la espalda."},
+    {id:"isa_alt_kickback_machine",name:"Extensión de cadera en máquina",muscle:"Glúteos",equipment:"Máquina de glúteo",instruction:"Empuja el apoyo hacia atrás extendiendo la cadera y mantén el tronco estable."},
+    {id:"isa_alt_quadruped",name:"Extensión de cadera en cuadrupedia",muscle:"Glúteos",equipment:"Esterilla",instruction:"Desde cuatro apoyos, lleva un talón hacia el techo sin arquear la zona lumbar ni girar la pelvis."}
+  ],
+  isa_plank:[
+    {id:"isa_alt_plank_knees",name:"Plancha con rodillas apoyadas",muscle:"Core",equipment:"Esterilla",instruction:"Apoya antebrazos y rodillas, mantén cabeza, tronco y pelvis alineados y activa el abdomen."},
+    {id:"isa_alt_deadbug",name:"Dead bug",muscle:"Core",equipment:"Esterilla",instruction:"Tumbada boca arriba, extiende brazo y pierna contrarios sin despegar la zona lumbar del suelo."},
+    {id:"isa_alt_bird_dog",name:"Bird dog",muscle:"Core",equipment:"Esterilla",instruction:"Desde cuatro apoyos, extiende brazo y pierna contrarios manteniendo la pelvis estable."}
+  ],
+  isa_crunch:[
+    {id:"isa_alt_crunch_floor",name:"Crunch abdominal en suelo",muscle:"Abdominales",equipment:"Esterilla",instruction:"Eleva ligeramente los hombros acercando las costillas a la pelvis; no tires del cuello."},
+    {id:"isa_alt_reverse_crunch",name:"Crunch inverso",muscle:"Abdominales",equipment:"Esterilla",instruction:"Acerca las rodillas al pecho elevando suavemente la pelvis y baja sin balancearte."},
+    {id:"isa_alt_crunch_band",name:"Crunch con banda elástica",muscle:"Abdominales",equipment:"Banda elástica con anclaje seguro",instruction:"Flexiona el tronco acercando las costillas a la pelvis mientras la banda ofrece resistencia."}
   ]
 };
 function isIsabelaAccount(){return (currentUser?.email||"").trim().toLowerCase()==="isabela@gmail.com";}
@@ -2714,6 +2781,7 @@ function renderWorkout(){
             <div class="exercise-meta">${escapeHTML(exercise.muscle)} · ${escapeHTML(exercise.equipment)}</div>
           </div></div>
           <p class="instructions">${escapeHTML(exercise.instruction)}</p>
+          ${isIsabelaAccount()&&!adminPreviewMode&&(ISABELA_ALTERNATIVES[exercise.originalId||exercise.id]||[]).length?`<section class="isa-alternatives"><div class="isa-alternatives-title">¿No tienes esta máquina o material?</div><p class="isa-alternatives-note">Elige una opción que sí tengas disponible. Comprueba el material indicado antes de seleccionarla.</p><div class="isa-alternative-list">${ISABELA_ALTERNATIVES[exercise.originalId||exercise.id].map((alt,altIndex)=>`<button type="button" class="isa-alternative-btn" data-isa-alt="${escapeHTML(exercise.id)}" data-isa-alt-index="${altIndex}">${escapeHTML(alt.name)}<small>${escapeHTML(alt.equipment)} · ${escapeHTML(alt.muscle)}</small></button>`).join("")}</div></section>`:""}
           <div class="tags"><span class="tag">${repsLabel}</span><span class="tag">Descanso: ${Number(exercise.rest)||60} s</span></div>
           <div class="previous">Último peso registrado: ${previousText}</div>
           <div class="inputs">
@@ -2744,6 +2812,10 @@ function loadActiveRoutine(day){
     // al ejercicio original de ESA posición: mismo músculo principal, fuerza y mecánica.
     return saved.map((item,index)=>{
       if(!item || item.id===base[index].id)return base[index];
+      if(isIsabelaAccount()){
+        const allowed=(ISABELA_ALTERNATIVES[base[index].id]||[]).some(alt=>alt.id===item.id && item.originalId===base[index].id);
+        if(allowed)return item;
+      }
       const original=repdbExercises.get(base[index].repdb);
       const replacement=repdbExercises.get(item.repdb);
       if(!original||!replacement)return base[index];
@@ -3344,6 +3416,26 @@ function applyExerciseVersion(index,version){
   renderWorkout();
   showStatus($("saveStatus"),`Ejercicio actualizado: ${version.name}.`);
 }
+function chooseIsabelaAlternative(id,altIndex){
+  if(!isIsabelaAccount()||adminPreviewMode)return;
+  const index=activeRoutine.findIndex(x=>x.id===id);
+  if(index<0)return;
+  const current=activeRoutine[index];
+  const slot=current.originalId||current.id;
+  const options=ISABELA_ALTERNATIVES[slot]||[];
+  const alt=options[Number(altIndex)];
+  if(!alt)return;
+  const version={...alt,repdb:current.repdb,originalId:slot,isabelaAlternative:true,
+    reps:current.reps||12,unit:current.unit,sets:current.sets||3,rest:current.rest||60,
+    bodyweight:/peso corporal|esterilla|banda/i.test(alt.equipment)};
+  let history=exerciseSwapHistory[slot];
+  if(!history||!Array.isArray(history.items)||!history.items.length)history={items:[{...current}],position:0};
+  history.items=history.items.slice(0,history.position+1);
+  history.items.push({...version});
+  history.position=history.items.length-1;
+  exerciseSwapHistory[slot]=history;
+  applyExerciseVersion(index,version);
+}
 function changeExercise(id){
   const index=activeRoutine.findIndex(x=>x.id===id);
   if(index<0)return;
@@ -3430,6 +3522,8 @@ $("exerciseList").addEventListener("click",event=>{
   const complete=event.target.closest("[data-complete]");
   const change=event.target.closest("[data-change]");
   const previous=event.target.closest("[data-previous]");
+  const isaAlt=event.target.closest("[data-isa-alt]");
+  if(isaAlt){chooseIsabelaAlternative(isaAlt.dataset.isaAlt,isaAlt.dataset.isaAltIndex);return;}
   if(complete)toggleComplete(complete.dataset.complete);
   if(change)changeExercise(change.dataset.change);
   if(previous)previousExercise(previous.dataset.previous);
