@@ -1680,6 +1680,22 @@ body.is-arniforcamp-theme .dashboard-art.helmet-awaken{animation:helmet-awaken .
 .isa-alt-modal{position:fixed;inset:0;z-index:9999;background:rgba(5,12,22,.78);display:flex;align-items:center;justify-content:center;padding:16px}.isa-alt-modal.hidden{display:none}.isa-alt-dialog{width:min(100%,520px);max-height:88vh;overflow:auto;background:var(--card,#fff);color:var(--text);border:1px solid rgba(243,169,197,.45);border-radius:18px;padding:16px;box-shadow:0 20px 70px rgba(0,0,0,.35)}.isa-alt-dialog h3{font-size:17px;margin:0 34px 5px 0}.isa-alt-dialog .isa-alt-meta{font-size:11px;color:var(--muted);margin-bottom:12px}.isa-alt-demo{display:flex;justify-content:center;margin:10px 0 14px}.isa-alt-demo .exercise-media{width:min(100%,340px);min-height:180px}.isa-alt-demo .exercise-media img{height:180px}.isa-alt-steps{font-size:13px;line-height:1.55;margin:10px 0}.isa-alt-cue{padding:10px 12px;border-radius:10px;background:rgba(243,169,197,.12);font-size:11px;line-height:1.45}.isa-alt-modal-actions{display:flex;gap:8px;margin-top:14px}.isa-alt-modal-actions button{flex:1;min-height:42px;border-radius:10px;border:1px solid var(--border);font-weight:800}.isa-alt-use{background:var(--accent);color:#fff;border-color:var(--accent)!important}.isa-alt-close{background:transparent;color:var(--text)}.isa-alternative-btn{cursor:pointer}
 
 .isa-fallback-media{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:7px;padding:8px;background:#0b1928!important;min-height:180px}.isa-fallback-media svg{display:block;width:100%;max-width:430px;height:auto}.isa-fallback-label{font-size:11px;font-weight:700;color:#f4c3d4;text-align:center;padding:0 8px}
+
+/* HISTORIAL ANUAL: archivo compacto, privado y de solo lectura */
+.annual-archive{margin:28px 0 8px;padding:15px 13px;border:1px solid var(--border);border-radius:16px;background:rgba(255,255,255,.025)}
+.annual-archive-head{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-bottom:12px}.annual-archive-head h3{margin:0;font-size:13px}.annual-archive-head p{margin:4px 0 0;color:var(--muted);font-size:9px;line-height:1.4}
+.annual-years{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.annual-year{min-width:0;aspect-ratio:1/1;border:1px solid var(--border);border-radius:10px;background:rgba(255,255,255,.035);color:var(--soft);font-size:13px;font-weight:900}
+.annual-year.active{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 15%,transparent);color:var(--accent)}
+.annual-empty{padding:12px;border:1px dashed var(--border);border-radius:10px;color:var(--muted);font-size:10px;line-height:1.45}
+.annual-detail{margin-top:11px;padding:13px;border:1px solid rgba(117,232,204,.2);border-radius:13px;background:rgba(0,0,0,.12)}
+.annual-detail-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.annual-detail-head h4{margin:0;font-size:15px}.annual-detail-head small{color:var(--muted);font-size:9px}
+.annual-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:12px}.annual-kpi{padding:9px 7px;border:1px solid var(--border);border-radius:9px;background:rgba(255,255,255,.025)}.annual-kpi strong{display:block;font-size:16px}.annual-kpi span{display:block;margin-top:3px;color:var(--muted);font-size:8px;line-height:1.25}
+.annual-months{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.annual-month{padding:9px;border:1px solid var(--border);border-radius:9px;background:rgba(255,255,255,.02)}.annual-month h5{margin:0 0 7px;font-size:9px;text-transform:capitalize}.annual-month-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}.annual-date{aspect-ratio:1;display:grid;place-items:center;border-radius:4px;background:rgba(255,255,255,.035);color:var(--muted);font-size:7px}.annual-date.done{background:rgba(65,198,145,.22);color:#8df0c3;font-weight:900}.annual-date.blank{background:transparent}
+.annual-records{margin-top:12px}.annual-records h5{margin:0 0 7px;font-size:10px}.annual-record-list{display:grid;gap:5px;max-height:190px;overflow:auto}.annual-record{display:flex;justify-content:space-between;gap:8px;padding:7px 8px;border:1px solid var(--border);border-radius:7px;font-size:9px}.annual-record span:last-child{color:var(--muted);white-space:nowrap}
+body.is-arniforcamp-theme .annual-archive,body.is-arniforcamp-theme .annual-detail{border-color:rgba(255,211,35,.2)}
+@media(max-width:390px){.annual-archive{padding:12px 10px}.annual-months{gap:6px}.annual-month{padding:7px}.annual-kpi{padding:8px 5px}}
+
 </style>
 </head>
 <body class="app-booting">
@@ -1940,6 +1956,12 @@ body.is-arniforcamp-theme .dashboard-art.helmet-awaken{animation:helmet-awaken .
           <div class="sports-form-actions"><button type="submit" class="sports-save-btn" id="sportsSaveBtn">GUARDAR ACTIVIDAD</button><button type="button" class="sports-cancel-btn" id="sportsCancelBtn">CANCELAR</button></div>
           <p id="sportsFormMessage" class="sports-form-message" role="status"></p>
         </form>
+      </section>
+
+      <section class="annual-archive" id="annualArchive" aria-label="Historial anual">
+        <div class="annual-archive-head"><div><h3>HISTORIAL ANUAL</h3><p>Tus años anteriores, con entrenamientos y cargas guardadas.</p></div></div>
+        <div class="annual-years" id="annualYears"><div class="annual-empty">Cargando historial…</div></div>
+        <section class="annual-detail hidden" id="annualDetail" aria-live="polite"></section>
       </section>
     </section>
   </section>
@@ -3341,7 +3363,7 @@ function setMainTab(tab){
   $("libraryNav").classList.toggle("active",tab==="library");
   $("streakNav").classList.toggle("active",tab==="streak");
   $("usersNav").classList.toggle("active",tab==="users");
-  if(tab==="streak"){renderStreakCalendar();sportsLoadMonth();}
+  if(tab==="streak"){renderStreakCalendar();sportsLoadMonth();loadAnnualArchive();}
   if(tab==="users" && currentIsAdmin)loadUsers();
 }
 function showLibrary(){
@@ -3967,6 +3989,51 @@ async function saveWeights(){
   }
 }
 
+
+// Archivo anual: solo consulta registros persistidos y siempre filtra por el usuario autenticado.
+let annualArchiveData=null;
+let annualSelectedYear=null;
+function annualDateKey(value){if(!value)return "";const raw=String(value);if(/^\d{4}-\d{2}-\d{2}/.test(raw))return raw.slice(0,10);const d=new Date(value);if(!Number.isFinite(d.getTime()))return "";return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;}
+function annualEscape(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+async function loadAnnualArchive(){
+ const host=$("annualYears");if(!host||!currentUser||adminPreviewMode)return;
+ host.innerHTML='<div class="annual-empty">Consultando tus registros…</div>';
+ try{
+  const [completionResult,weightsResult,sportsResult,overrideResult]=await Promise.all([
+   supabase.from("workout_completions").select("training_date,exercise_id,completed").eq("user_id",currentUser.id).eq("completed",true),
+   supabase.from("workout_weights").select("exercise_id,exercise_name,performed_at,weight,sets,reps").eq("user_id",currentUser.id).order("performed_at",{ascending:true}),
+   supabase.from("sports_activities").select("activity_date,sport_type,title").eq("user_id",currentUser.id),
+   supabase.from("calendar_day_overrides").select("activity_date,status").eq("user_id",currentUser.id).eq("status","done")
+  ]);
+  for(const result of [completionResult,weightsResult,sportsResult,overrideResult])if(result.error)throw result.error;
+  const completions=completionResult.data||[],weights=weightsResult.data||[],sports=sportsResult.data||[],overrides=overrideResult.data||[];
+  const years=new Map();
+  const ensure=year=>{if(!years.has(year))years.set(year,{year,days:new Set(),completions:[],weights:[],sports:[],exerciseNames:new Map()});return years.get(year);};
+  const addDay=(date,kind,row)=>{const year=Number(String(date).slice(0,4));if(!Number.isInteger(year)||year>=new Date().getFullYear())return;const item=ensure(year);item.days.add(date);if(kind)item[kind].push(row);};
+  for(const row of completions){const date=String(row.training_date||"").slice(0,10);if(/^\d{4}-\d{2}-\d{2}$/.test(date))addDay(date,"completions",row);}
+  for(const row of weights){const date=annualDateKey(row.performed_at);if(date)addDay(date,"weights",row);}
+  for(const row of sports){const date=String(row.activity_date||"").slice(0,10);if(/^\d{4}-\d{2}-\d{2}$/.test(date)){const year=Number(date.slice(0,4));if(year<new Date().getFullYear())ensure(year).sports.push(row);}}
+  for(const row of overrides){const date=String(row.activity_date||"").slice(0,10);if(/^\d{4}-\d{2}-\d{2}$/.test(date))addDay(date,null,row);}
+  annualArchiveData=[...years.values()].filter(x=>x.days.size).sort((a,b)=>b.year-a.year);
+  if(annualSelectedYear&&!annualArchiveData.some(x=>x.year===annualSelectedYear))annualSelectedYear=null;
+  renderAnnualArchive();
+ }catch(error){console.error("No se pudo cargar el historial anual:",error);host.innerHTML=`<div class="annual-empty">No se ha podido consultar el historial. ${annualEscape(error.message||"Comprueba la conexión y los permisos de Supabase.")}</div>`;}
+}
+function renderAnnualArchive(){
+ const host=$("annualYears"),detail=$("annualDetail");if(!host||!detail)return;
+ const rows=annualArchiveData||[];
+ if(!rows.length){host.innerHTML='<div class="annual-empty">Todavía no hay registros guardados de años anteriores. El año actual aparecerá aquí cuando termine, siempre que tenga actividad registrada.</div>';detail.classList.add("hidden");return;}
+ host.innerHTML=rows.map(item=>`<button type="button" class="annual-year ${annualSelectedYear===item.year?"active":""}" data-annual-year="${item.year}" aria-expanded="${annualSelectedYear===item.year}">${item.year}</button>`).join("");
+ host.querySelectorAll("[data-annual-year]").forEach(button=>button.addEventListener("click",()=>{const year=Number(button.dataset.annualYear);annualSelectedYear=annualSelectedYear===year?null:year;renderAnnualArchive();}));
+ const item=rows.find(x=>x.year===annualSelectedYear);if(!item){detail.classList.add("hidden");detail.innerHTML="";return;}
+ const months=Array.from({length:12},(_,m)=>{const first=new Date(item.year,m,1),offset=(first.getDay()+6)%7,total=new Date(item.year,m+1,0).getDate();let cells=Array(offset).fill('<span class="annual-date blank"></span>');for(let d=1;d<=total;d++){const key=`${item.year}-${String(m+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;cells.push(`<span class="annual-date ${item.days.has(key)?"done":""}" title="${key}">${d}</span>`);}return `<div class="annual-month"><h5>${new Intl.DateTimeFormat("es-ES",{month:"long"}).format(first)}</h5><div class="annual-month-grid">${cells.join("")}</div></div>`;}).join("");
+ const exerciseMap=new Map();for(const row of item.completions){const id=String(row.exercise_id||"");if(id)exerciseMap.set(id,exerciseMap.get(id)||id);}for(const row of item.weights){const id=String(row.exercise_id||row.exercise_name||"");if(id)exerciseMap.set(id,row.exercise_name||id);}
+ const weightRows=[...item.weights].sort((a,b)=>new Date(b.performed_at)-new Date(a.performed_at));
+ const records=weightRows.slice(0,30).map(row=>`<div class="annual-record"><strong>${annualEscape(row.exercise_name||row.exercise_id||"Ejercicio")}</strong><span>${Number(row.weight).toLocaleString("es-ES")} kg · ${new Date(row.performed_at).toLocaleDateString("es-ES")}</span></div>`).join("");
+ detail.innerHTML=`<div class="annual-detail-head"><h4>Resumen de ${item.year}</h4><small>Solo lectura</small></div><div class="annual-kpis"><div class="annual-kpi"><strong>${item.days.size}</strong><span>DÍAS ENTRENADOS</span></div><div class="annual-kpi"><strong>${item.weights.length}</strong><span>PESOS REGISTRADOS</span></div><div class="annual-kpi"><strong>${exerciseMap.size}</strong><span>EJERCICIOS IDENTIFICADOS</span></div></div><div class="annual-months">${months}</div><div class="annual-records"><h5>REGISTROS DE PESO ${item.weights.length>30?"(30 más recientes)":""}</h5>${records?`<div class="annual-record-list">${records}</div>`:'<div class="annual-empty">No hay pesos guardados en este año.</div>'}</div>`;
+ detail.classList.remove("hidden");
+}
+
 function showAuthMode(mode){
   const signup=mode==="signup";
   $("loginForm").querySelector("h2").textContent=signup?"Crea tu cuenta":"Accede a tu entrenamiento";
@@ -4376,7 +4443,7 @@ async function enterApp(user){
     renderWorkout();
     setupPlanCardio();
     if(planCustomizationEnabled&&!customTrainingPlan)openPlanWizard();
-    try{renderStreakCalendar();sportsLoadMonth();}catch(calendarError){console.warn("Calendario no disponible:",calendarError);}
+    try{renderStreakCalendar();sportsLoadMonth();loadAnnualArchive();}catch(calendarError){console.warn("Calendario no disponible:",calendarError);}
   }catch(error){
     console.error(error);
     showStatus($("saveStatus"),`No se han podido cargar tus registros: ${error.message||"comprueba la configuración de Supabase"}`,true);
