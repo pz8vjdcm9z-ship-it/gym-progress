@@ -1675,6 +1675,8 @@ body.is-arniforcamp-theme .dashboard-art.helmet-awaken{animation:helmet-awaken .
 
 /* Ficha demostrativa de alternativas, solo Isabela */
 .isa-alt-demo .isa-external-media{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;width:100%;max-width:420px;background:#101b2a;border-radius:14px;padding:8px;overflow:hidden}.isa-alt-demo .isa-external-media.single{grid-template-columns:1fr}.isa-alt-demo .isa-external-media figure{margin:0;min-width:0}.isa-alt-demo .isa-external-media img{display:block;width:100%;height:190px;object-fit:contain;border-radius:8px;background:#172536}.isa-alt-demo .isa-external-media figcaption{text-align:center;color:#f3a9c5;font-size:9px;font-weight:900;letter-spacing:1px;padding:5px}.isa-external-credit{width:100%;text-align:center;color:var(--muted);font-size:9px;margin-top:5px}
+.isa-no-demo{width:100%;padding:22px 18px;border:1px solid #edcfda;border-radius:16px;background:#fff8fb;color:#765968;text-align:center;font-size:15px;line-height:1.5;box-sizing:border-box}
+.isa-alt-use[hidden]{display:none!important}
 .isa-alt-modal{position:fixed;inset:0;z-index:9999;background:rgba(5,12,22,.78);display:flex;align-items:center;justify-content:center;padding:16px}.isa-alt-modal.hidden{display:none}.isa-alt-dialog{width:min(100%,520px);max-height:88vh;overflow:auto;background:var(--card,#fff);color:var(--text);border:1px solid rgba(243,169,197,.45);border-radius:18px;padding:16px;box-shadow:0 20px 70px rgba(0,0,0,.35)}.isa-alt-dialog h3{font-size:17px;margin:0 34px 5px 0}.isa-alt-dialog .isa-alt-meta{font-size:11px;color:var(--muted);margin-bottom:12px}.isa-alt-demo{display:flex;justify-content:center;margin:10px 0 14px}.isa-alt-demo .exercise-media{width:min(100%,340px);min-height:180px}.isa-alt-demo .exercise-media img{height:180px}.isa-alt-steps{font-size:13px;line-height:1.55;margin:10px 0}.isa-alt-cue{padding:10px 12px;border-radius:10px;background:rgba(243,169,197,.12);font-size:11px;line-height:1.45}.isa-alt-modal-actions{display:flex;gap:8px;margin-top:14px}.isa-alt-modal-actions button{flex:1;min-height:42px;border-radius:10px;border:1px solid var(--border);font-weight:800}.isa-alt-use{background:var(--accent);color:#fff;border-color:var(--accent)!important}.isa-alt-close{background:transparent;color:var(--text)}.isa-alternative-btn{cursor:pointer}
 
 .isa-fallback-media{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:7px;padding:8px;background:#0b1928!important;min-height:180px}.isa-fallback-media svg{display:block;width:100%;max-width:430px;height:auto}.isa-fallback-label{font-size:11px;font-weight:700;color:#f4c3d4;text-align:center;padding:0 8px}
@@ -3608,11 +3610,25 @@ async function renderIsabelaExternalDemo(alt,demo){
     const chosen=frames.slice(0,3);
     if(requestId!==isabelaDemoRequestId||!demo.isConnected)return;
     demo.innerHTML=`<div class="exercise-media isa-external-media ${chosen.length===1?"single":""}">${chosen.map((frame,i)=>`<figure><img loading="eager" decoding="async" src="${OPEN_EXERCISE_ASSETS+frame.path}" alt="${escapeHTML(entry.name||alt.name)} · ${i===0?"posición inicial":i===chosen.length-1?"posición final":"posición intermedia"}" onerror="this.closest('figure').remove()"><figcaption>${i===0?"INICIO":i===chosen.length-1?"FINAL":"MOVIMIENTO"}</figcaption></figure>`).join("")}</div><div class="isa-external-credit">Demostración: ${escapeHTML(entry.name||alt.name)} · Open Exercise Illustrations (CC0) · Ilustración orientativa; revisa la técnica indicada.</div>`;
-    if(!demo.querySelector("img"))throw new Error("No se pudieron cargar las imágenes");
+    const imageNodes=[...demo.querySelectorAll("img")];
+    const imageResults=await Promise.all(imageNodes.map(img=>new Promise(resolve=>{
+      if(img.complete){resolve(img.naturalWidth>0);return;}
+      const finish=ok=>{img.removeEventListener("load",onLoad);img.removeEventListener("error",onError);resolve(ok);};
+      const onLoad=()=>finish(img.naturalWidth>0);
+      const onError=()=>finish(false);
+      img.addEventListener("load",onLoad,{once:true});
+      img.addEventListener("error",onError,{once:true});
+    })));
+    if(!imageResults.some(Boolean))throw new Error("No se pudieron cargar las imágenes");
   }catch(error){
     if(requestId!==isabelaDemoRequestId||!demo.isConnected)return;
-    console.warn("No se pudo cargar la segunda biblioteca visual:",error);
-    demo.innerHTML=imageMarkup({...alt,name:alt.name,repdb:alt.repdb})+`<div class="isa-external-credit">No se encontró una imagen equivalente en la segunda biblioteca; se muestra la alternativa disponible.</div>`;
+    console.warn("No se pudo cargar una demostración visual clara:",error);
+    // No sustituir una imagen ausente por dibujos esquemáticos ni por otro ejercicio.
+    // Si no hay una imagen real cargada, esta alternativa no se puede seleccionar.
+    demo.innerHTML='<div class="isa-no-demo" role="status">No hay una imagen clara disponible para este ejercicio. Esta alternativa no se puede seleccionar.</div>';
+    const modal=demo.closest(".isa-alt-dialog");
+    const useButton=modal?.querySelector("[data-isa-modal-use]");
+    if(useButton){useButton.disabled=true;useButton.hidden=true;}
   }
 }
 function openIsabelaAlternativePreview(id,altIndex){
@@ -3628,7 +3644,17 @@ function openIsabelaAlternativePreview(id,altIndex){
   modal.querySelector("#isaAltTitle").textContent=alt.name;
   modal.querySelector(".isa-alt-meta").textContent=`${alt.muscle} · Material: ${alt.equipment}`;
   const demo=modal.querySelector(".isa-alt-demo");
-  renderIsabelaExternalDemo(alt,demo);
+  const useButton=modal.querySelector("[data-isa-modal-use]");
+  if(useButton){useButton.disabled=true;useButton.hidden=true;}
+  demo.innerHTML='<div class="media-empty">Comprobando que hay una imagen real del ejercicio…</div>';
+  renderIsabelaExternalDemo(alt,demo).then(()=>{
+    if(!modal.isConnected||!modal.classList.contains("hidden")){
+      const hasLoadedImage=!!demo.querySelector("img");
+      if(useButton){useButton.disabled=!hasLoadedImage;useButton.hidden=!hasLoadedImage;}
+      modal.querySelector(".isa-alt-steps").hidden=!hasLoadedImage;
+      modal.querySelector(".isa-alt-cue").hidden=!hasLoadedImage;
+    }
+  });
   modal.querySelector(".isa-alt-steps").textContent=alt.instruction;
   modal.querySelector(".isa-alt-cue").textContent="Haz primero el movimiento sin carga o con una carga ligera. Mantén el control durante la subida y la bajada; detente si aparece dolor.";
   modal.classList.remove("hidden");
